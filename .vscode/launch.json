@@ -1,0 +1,29 @@
+{
+    "configurations": [
+        {
+            "console": "integratedTerminal",
+            "cwd": "${workspaceFolder}",
+            "justMyCode": true,
+            "name": "Chạy main.py (demo DAO)",
+            "program": "${workspaceFolder}/main.py",
+            "request": "launch",
+            "type": "debugpy"
+        },
+        {
+            "args": [
+                "discover",
+                "-s",
+                "tests",
+                "-v"
+            ],
+            "console": "integratedTerminal",
+            "cwd": "${workspaceFolder}",
+            "justMyCode": true,
+            "module": "unittest",
+            "name": "Chạy test DAO",
+            "request": "launch",
+            "type": "debugpy"
+        }
+    ],
+    "version": "0.2.0"
+}

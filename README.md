@@ -104,17 +104,20 @@ từ python.org và chạy bằng terminal như bình thường.
    - **phpMyAdmin:** Start thêm Apache, mở `http://localhost/phpmyadmin`,
      vào tab **Import**, chọn file `schema.sql`, bấm **Import**.
      File này tự tạo database `e_shop` và cả 5 bảng.
-   - **Dòng lệnh:** mở PowerShell tại thư mục project và chạy:
+   - **Dòng lệnh:** mở PowerShell tại thư mục project và chạy
+     (PowerShell không hỗ trợ dấu `<` nên phải gọi qua `cmd /c`):
 
      ```powershell
-     C:\xampp\mysql\bin\mysql.exe -u root < schema.sql
+     cmd /c "C:\xampp\mysql\bin\mysql.exe -u root < schema.sql"
      ```
 
-3. Cài driver và chạy demo (PowerShell, tại thư mục project):
+3. Cài driver và chạy demo (PowerShell, tại thư mục project).
+   Dùng `py` (Python Launcher) để chắc chắn cài thư viện và chạy code
+   bằng cùng một bản Python:
 
    ```powershell
-   pip install -r requirements.txt
-   python main.py
+   py -m pip install -r requirements.txt
+   py main.py
    ```
 
 Mặc định XAMPP dùng `root` không mật khẩu, cổng `3306`, khớp với cấu hình
@@ -124,7 +127,7 @@ mật khẩu root hoặc cổng MySQL trong XAMPP, đặt lại trước khi ch�
 ```powershell
 $env:DB_PASSWORD = "mat-khau-cua-ban"
 $env:DB_PORT = "3306"
-python main.py
+py main.py
 ```
 
 Lỗi thường gặp:
@@ -136,6 +139,33 @@ Lỗi thường gặp:
 - `Unknown database 'e_shop'` → chưa import `schema.sql`.
 - `'python' is not recognized` → chưa cài Python, hoặc khi cài chưa tick
   **Add python.exe to PATH**; thử dùng lệnh `py main.py`.
+
+## Chạy trong VS Code (Windows)
+
+1. Cài extension **Python** của Microsoft trong VS Code.
+2. Mở đúng thư mục project bằng **File → Open Folder**: chọn thư mục
+   chứa trực tiếp `main.py`, `dao/`, `tests/` (nếu giải nén file zip bị
+   lồng hai lớp, ví dụ `Desktop\python-dao\python-dao\main.py`, thì mở
+   thư mục `python-dao` ở lớp trong). Đừng chỉ mở riêng file `main.py`.
+3. Mở terminal tích hợp bằng **Terminal → New Terminal** (hoặc Ctrl+`)
+   và kiểm tra từng bước:
+
+   ```powershell
+   py --version
+   py -m pip install -r requirements.txt
+   py -m unittest discover -s tests -v
+   py main.py
+   ```
+
+   - Lệnh test không cần MySQL: nếu test pass mà `py main.py` lỗi thì
+     vấn đề nằm ở kết nối XAMPP/MySQL, không phải ở code DAO.
+   - `py main.py` cần MySQL trong XAMPP đã Start và `schema.sql` đã import.
+4. Muốn bấm nút Run (hình tam giác) hoặc F5 thay vì gõ lệnh: nhấn
+   Ctrl+Shift+P, chọn **Python: Select Interpreter**, chọn đúng bản
+   Python mà lệnh `py` đang dùng, rồi mở `main.py` và bấm Run.
+   Project đã có sẵn `.vscode/launch.json` cho F5.
+   Lỗi `ModuleNotFoundError: No module named 'mysql'` khi bấm Run thường
+   do VS Code đang chọn một bản Python khác với bản đã cài thư viện.
 
 ## Chạy test (không cần MySQL)
 
