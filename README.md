@@ -1,10 +1,12 @@
 # python-dao
 
-Ứng dụng Desktop quản lý bán hàng `e_shop` hoàn chỉnh, xây trên bản DAO
-(Data Access Object) thuần Python tự viết toàn bộ câu SQL,
-**không dùng thư viện ORM** (không SQLAlchemy, không Django ORM,
-không Peewee...). Giao diện Tkinter có sẵn trong Python, chạy bằng
-một lệnh `py app.py` (xem mục "Ứng dụng Desktop" bên dưới).
+Ứng dụng quản lý bán hàng `e_shop` hoàn chỉnh với cả bản **Desktop**
+(`app.py`, Tkinter) và bản **Web** (`web_app.py`, mở bằng trình duyệt),
+xây trên bản DAO (Data Access Object) thuần Python tự viết toàn bộ câu
+SQL, **không dùng thư viện ORM** (không SQLAlchemy, không Django ORM,
+không Peewee...) và không dùng web framework — tầng Web chỉ dùng
+`http.server` của thư viện chuẩn. Hai bản dùng chung tầng nghiệp vụ
+`services/` và cùng một database.
 
 Thư viện duy nhất cần cài là `mysql-connector-python` — đây chỉ là
 *driver* để Python kết nối tới MySQL, tương đương JDBC driver bên Java.
@@ -45,9 +47,12 @@ python-dao/
 │   └── security.py        # băm mật khẩu PBKDF2 (thư viện chuẩn)
 ├── tests/                 # test bằng sqlite3, không cần MySQL
 ├── app.py                 # ứng dụng Desktop (Tkinter)
+├── web_app.py             # ứng dụng Web (http.server, không framework)
 ├── main.py                # demo CRUD trên MySQL thật, xuất ket_qua_demo.txt
 ├── schema.sql             # script tạo database e_shop
-├── migration.sql          # nâng cấp schema cho ứng dụng (chạy một lần)
+├── migration.sql          # nâng cấp schema (chạy lại nhiều lần vẫn an toàn)
+├── chay_ung_dung.bat      # Windows: bấm đúp để chạy migration + mở app Desktop
+├── chay_web.bat           # Windows: bấm đúp để chạy migration + mở Web
 ├── requirements.txt
 └── .env.example
 ```
@@ -86,13 +91,14 @@ Truy vấn riêng theo nghiệp vụ:
 
 Cách chạy trên Windows với XAMPP:
 
-```bat
-:: 1. Start MySQL trong XAMPP, import schema.sql (nếu chưa), rồi nâng cấp
-::    schema MỘT LẦN bằng migration.sql:
-C:\xampp\mysql\bin\mysql.exe -u root e_shop < migration.sql
+Start MySQL trong XAMPP, import `schema.sql` (nếu chưa), cài driver
+`py -m pip install -r requirements.txt` (nếu chưa), rồi **bấm đúp
+`chay_ung_dung.bat`**: file này tự chạy `migration.sql` nâng cấp schema
+(chạy lại bao nhiêu lần cũng an toàn, khóa nào đã có thì bỏ qua) rồi mở
+ứng dụng. Hoặc chạy tay:
 
-:: 2. Cài driver (nếu chưa) và mở ứng dụng:
-py -m pip install -r requirements.txt
+```bat
+C:\xampp\mysql\bin\mysql.exe -u root e_shop < migration.sql
 py app.py
 ```
 
@@ -102,6 +108,33 @@ Hãy đăng nhập và đổi mật khẩu ngay. Khách hàng có thể tự đ�
 tài khoản ngay ở màn hình đăng nhập. Muốn có sẵn dữ liệu để thử,
 bấm nút **Tạo dữ liệu mẫu** ở tab Tổng quan, hoặc chạy
 `py app.py --seed-demo`.
+
+## Ứng dụng Web
+
+Bản Web trong `web_app.py` là cửa hàng trực tuyến dùng chung database
+với bản Desktop:
+
+- Trang chủ dạng cửa hàng: banner, tìm kiếm, lọc theo danh mục, lưới
+  thẻ sản phẩm có giá/tồn kho; trang chi tiết sản phẩm tăng lượt xem.
+- Giỏ hàng, đặt hàng (trừ tồn kho trong transaction), xem đơn của mình,
+  hủy đơn hoàn tồn kho, tải hóa đơn `.txt`.
+- Đăng nhập/đăng ký/đổi mật khẩu, phân quyền admin/khách, session cookie
+  và chống CSRF cho mọi form.
+- Khu quản trị cho admin: tổng quan doanh thu, CRUD sản phẩm/danh mục/
+  người dùng, tạo dữ liệu mẫu, tải báo cáo `.txt` và `.csv`.
+
+Cách chạy trên Windows với XAMPP: Start MySQL, rồi **bấm đúp
+`chay_web.bat`** — file tự chạy `migration.sql` rồi mở trình duyệt tại
+`http://127.0.0.1:8000`. Giữ cửa sổ đen mở trong lúc dùng Web,
+bấm Ctrl+C để dừng. Hoặc chạy tay:
+
+```bat
+py web_app.py --seed-demo
+:: đổi cổng: py web_app.py --port 8080
+```
+
+Đăng nhập quản trị vẫn là `admin@eshop.local` / `admin123` (đổi ngay
+sau lần đầu). Mặc định Web chỉ nghe ở `127.0.0.1` trên máy của bạn.
 
 ## Cài đặt và chạy
 
@@ -255,7 +288,7 @@ finally:
 ## Lưu ý về schema hiện tại
 
 `schema.sql` giữ nguyên như được giao. Ứng dụng Desktop cần chạy thêm
-`migration.sql` một lần để xử lý các điểm sau:
+`migration.sql` (chạy lại nhiều lần vẫn an toàn) để xử lý các điểm sau:
 
 - `users.email` chưa có `UNIQUE` → có thể trùng email đăng nhập.
 - `users.password VARCHAR(45)` quá ngắn để lưu mật khẩu đã băm.
