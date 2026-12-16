@@ -1,0 +1,2 @@
+# Driver kết nối MySQL (không phải ORM). Toàn bộ SQL được viết tay trong dao/.
+mysql-connector-python>=8.0

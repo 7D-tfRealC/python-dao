@@ -1,0 +1,190 @@
+# python-dao
+
+Bản DAO (Data Access Object) thuần Python cho cơ sở dữ liệu `e_shop`,
+tự viết toàn bộ câu SQL, **không dùng thư viện ORM** (không SQLAlchemy,
+không Django ORM, không Peewee...).
+
+Thư viện duy nhất cần cài là `mysql-connector-python` — đây chỉ là
+*driver* để Python kết nối tới MySQL, tương đương JDBC driver bên Java.
+Mọi câu lệnh `INSERT / SELECT / UPDATE / DELETE` đều được viết tay
+trong các lớp DAO và truyền giá trị qua tham số (`%s`) để chống
+SQL injection.
+
+## Mô hình dữ liệu
+
+| Bảng          | Model       | DAO            | Quan hệ                          |
+|---------------|-------------|----------------|----------------------------------|
+| `users`       | `User`      | `UserDAO`      | 1 user có nhiều orders           |
+| `categories`  | `Category`  | `CategoryDAO`  | 1 category có nhiều products     |
+| `products`    | `Product`   | `ProductDAO`   | thuộc 1 category                 |
+| `orders`      | `Order`     | `OrderDAO`     | thuộc 1 user                     |
+| `order_items` | `OrderItem` | `OrderItemDAO` | thuộc 1 order và 1 product       |
+
+Xóa `users` / `categories` / `orders` / `products` sẽ xóa dây chuyền
+các dòng liên quan theo `ON DELETE CASCADE` trong schema.
+
+## Cấu trúc project
+
+```
+python-dao/
+├── dao/
+│   ├── __init__.py        # export model + DAO
+│   ├── config.py          # cấu hình DB từ biến môi trường
+│   ├── database.py        # get_connection() + transaction()
+│   ├── models.py          # dataclass: User, Category, Product, Order, OrderItem
+│   ├── base.py            # BaseDAO: CRUD dùng chung, SQL viết tay
+│   ├── user_dao.py
+│   ├── category_dao.py
+│   ├── product_dao.py
+│   ├── order_dao.py
+│   └── order_item_dao.py
+├── tests/
+│   └── test_dao.py        # test bằng sqlite3, không cần MySQL
+├── main.py                # demo CRUD trên MySQL thật
+├── schema.sql             # script tạo database e_shop
+├── requirements.txt
+└── .env.example
+```
+
+## Mỗi DAO có gì?
+
+CRUD cơ bản cho cả 5 bảng:
+
+- `insert(model)` → trả về chính model, đã có `id` (và `created_at` nếu có)
+- `find_by_id(id)` → model hoặc `None`
+- `find_all(limit=None, offset=0)` → danh sách model
+- `update(model)` → `True` nếu có dòng được cập nhật
+- `delete(id)` → `True` nếu có dòng bị xóa
+
+Truy vấn riêng theo nghiệp vụ:
+
+- `UserDAO`: `find_by_email`, `find_by_role`
+- `CategoryDAO`: `find_by_name`, `search_by_name`
+- `ProductDAO`: `find_by_category`, `search_by_name`, `find_most_viewed`, `increment_view`
+- `OrderDAO`: `find_by_code`, `find_by_user`, `find_by_status`, `update_status`
+- `OrderItemDAO`: `find_by_order`, `find_by_product`, `total_amount_by_order`
+
+## Cài đặt và chạy
+
+Yêu cầu: Python 3.10+ và MySQL đang chạy.
+
+```bash
+# 1. Tạo database và các bảng
+mysql -u root -p < schema.sql
+
+# 2. Cài driver
+pip install -r requirements.txt
+
+# 3. Cấu hình kết nối (bỏ qua nếu dùng mặc định localhost/root/không mật khẩu)
+export DB_HOST=localhost
+export DB_PORT=3306
+export DB_USER=root
+export DB_PASSWORD=mat-khau-cua-ban
+export DB_NAME=e_shop
+
+# 4. Chạy demo CRUD (tạo dữ liệu mẫu rồi tự dọn sạch)
+python main.py
+```
+
+Trên Windows PowerShell, đặt biến môi trường bằng:
+
+```powershell
+$env:DB_PASSWORD = "mat-khau-cua-ban"
+```
+
+## Chạy bằng XAMPP (Windows)
+
+Được. XAMPP không chạy code Python, nhưng nó cung cấp sẵn MariaDB
+(tương thích MySQL) và phpMyAdmin để tạo database. Python vẫn cài riêng
+từ python.org và chạy bằng terminal như bình thường.
+
+1. Mở **XAMPP Control Panel**, bấm **Start** ở dòng **MySQL**
+   (không cần Start Apache, trừ khi muốn mở phpMyAdmin).
+2. Tạo database bằng một trong hai cách:
+   - **phpMyAdmin:** Start thêm Apache, mở `http://localhost/phpmyadmin`,
+     vào tab **Import**, chọn file `schema.sql`, bấm **Import**.
+     File này tự tạo database `e_shop` và cả 5 bảng.
+   - **Dòng lệnh:** mở PowerShell tại thư mục project và chạy:
+
+     ```powershell
+     C:\xampp\mysql\bin\mysql.exe -u root < schema.sql
+     ```
+
+3. Cài driver và chạy demo (PowerShell, tại thư mục project):
+
+   ```powershell
+   pip install -r requirements.txt
+   python main.py
+   ```
+
+Mặc định XAMPP dùng `root` không mật khẩu, cổng `3306`, khớp với cấu hình
+mặc định của project nên không cần đặt biến môi trường. Nếu bạn đã đổi
+mật khẩu root hoặc cổng MySQL trong XAMPP, đặt lại trước khi chạy:
+
+```powershell
+$env:DB_PASSWORD = "mat-khau-cua-ban"
+$env:DB_PORT = "3306"
+python main.py
+```
+
+Lỗi thường gặp:
+
+- `Can't connect to MySQL server` → chưa Start MySQL trong XAMPP,
+  hoặc cổng 3306 đang bị một MySQL khác chiếm.
+- `Access denied for user 'root'` → mật khẩu root đã bị đổi,
+  đặt lại bằng `$env:DB_PASSWORD` như trên.
+- `Unknown database 'e_shop'` → chưa import `schema.sql`.
+- `'python' is not recognized` → chưa cài Python, hoặc khi cài chưa tick
+  **Add python.exe to PATH**; thử dùng lệnh `py main.py`.
+
+## Chạy test (không cần MySQL)
+
+Test dùng sqlite3 trong bộ nhớ với cùng các câu SQL của DAO
+(chỉ khác placeholder `?` thay cho `%s`):
+
+```bash
+python -m unittest discover -s tests -v
+```
+
+## Ví dụ sử dụng
+
+```python
+from decimal import Decimal
+from dao import Category, CategoryDAO, Product, ProductDAO, transaction
+
+# Nhiều thao tác trong một transaction: lỗi là rollback toàn bộ.
+with transaction() as conn:
+    categories = CategoryDAO(conn, commit_on_write=False)
+    products = ProductDAO(conn, commit_on_write=False)
+
+    category = categories.insert(Category(name="Điện thoại"))
+    product = products.insert(Product(
+        name="iPhone 15",
+        price=Decimal("22990000"),
+        quantity=10,
+        category_id=category.id,
+    ))
+    print(product.id, product.created_at)
+```
+
+Nếu chỉ làm một thao tác lẻ, DAO tự commit sau mỗi lần ghi:
+
+```python
+from dao import UserDAO, get_connection
+
+conn = get_connection()
+try:
+    user = UserDAO(conn).find_by_email("a@example.com")
+finally:
+    conn.close()
+```
+
+## Lưu ý về schema hiện tại
+
+Giữ nguyên schema được giao, nhưng khi làm thật nên cân nhắc:
+
+- `users.email` chưa có `UNIQUE` → có thể trùng email đăng nhập.
+  `find_by_email` hiện trả về user đầu tiên khớp.
+- `users.password VARCHAR(45)` quá ngắn để lưu hash bcrypt/argon2
+  (cần khoảng 60–255 ký tự). Đừng bao giờ lưu mật khẩu dạng rõ.
+- `orders.code` cũng nên có `UNIQUE` nếu mã đơn phải duy nhất.
