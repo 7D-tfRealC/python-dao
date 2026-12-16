@@ -160,6 +160,10 @@ Lỗi thường gặp:
    - Lệnh test không cần MySQL: nếu test pass mà `py main.py` lỗi thì
      vấn đề nằm ở kết nối XAMPP/MySQL, không phải ở code DAO.
    - `py main.py` cần MySQL trong XAMPP đã Start và `schema.sql` đã import.
+   - Kết quả demo vừa in ra terminal, vừa ghi vào file `ket_qua_demo.txt`
+     trong thư mục project, mở bằng Notepad để xem rõ hơn. Chạy
+     `py main.py --open` để tự mở file kết quả sau khi chạy xong,
+     hoặc `py main.py --no-file` nếu không muốn ghi file.
 4. Muốn bấm nút Run (hình tam giác) hoặc F5 thay vì gõ lệnh: nhấn
    Ctrl+Shift+P, chọn **Python: Select Interpreter**, chọn đúng bản
    Python mà lệnh `py` đang dùng, rồi mở `main.py` và bấm Run.

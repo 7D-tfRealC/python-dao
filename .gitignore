@@ -3,4 +3,5 @@ __pycache__/
 .venv/
 venv/
 .env
+ket_qua_demo.txt
 .idea/
