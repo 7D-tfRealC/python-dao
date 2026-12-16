@@ -4,6 +4,15 @@
             "console": "integratedTerminal",
             "cwd": "${workspaceFolder}",
             "justMyCode": true,
+            "name": "Chạy ứng dụng Desktop (app.py)",
+            "program": "${workspaceFolder}/app.py",
+            "request": "launch",
+            "type": "debugpy"
+        },
+        {
+            "console": "integratedTerminal",
+            "cwd": "${workspaceFolder}",
+            "justMyCode": true,
             "name": "Chạy main.py (demo DAO)",
             "program": "${workspaceFolder}/main.py",
             "request": "launch",

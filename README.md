@@ -1,8 +1,10 @@
 # python-dao
 
-Bản DAO (Data Access Object) thuần Python cho cơ sở dữ liệu `e_shop`,
-tự viết toàn bộ câu SQL, **không dùng thư viện ORM** (không SQLAlchemy,
-không Django ORM, không Peewee...).
+Ứng dụng Desktop quản lý bán hàng `e_shop` hoàn chỉnh, xây trên bản DAO
+(Data Access Object) thuần Python tự viết toàn bộ câu SQL,
+**không dùng thư viện ORM** (không SQLAlchemy, không Django ORM,
+không Peewee...). Giao diện Tkinter có sẵn trong Python, chạy bằng
+một lệnh `py app.py` (xem mục "Ứng dụng Desktop" bên dưới).
 
 Thư viện duy nhất cần cài là `mysql-connector-python` — đây chỉ là
 *driver* để Python kết nối tới MySQL, tương đương JDBC driver bên Java.
@@ -38,10 +40,14 @@ python-dao/
 │   ├── product_dao.py
 │   ├── order_dao.py
 │   └── order_item_dao.py
-├── tests/
-│   └── test_dao.py        # test bằng sqlite3, không cần MySQL
-├── main.py                # demo CRUD trên MySQL thật
+├── services/
+│   ├── shop_service.py    # tầng nghiệp vụ: đăng nhập, đơn hàng, báo cáo
+│   └── security.py        # băm mật khẩu PBKDF2 (thư viện chuẩn)
+├── tests/                 # test bằng sqlite3, không cần MySQL
+├── app.py                 # ứng dụng Desktop (Tkinter)
+├── main.py                # demo CRUD trên MySQL thật, xuất ket_qua_demo.txt
 ├── schema.sql             # script tạo database e_shop
+├── migration.sql          # nâng cấp schema cho ứng dụng (chạy một lần)
 ├── requirements.txt
 └── .env.example
 ```
@@ -63,6 +69,39 @@ Truy vấn riêng theo nghiệp vụ:
 - `ProductDAO`: `find_by_category`, `search_by_name`, `find_most_viewed`, `increment_view`
 - `OrderDAO`: `find_by_code`, `find_by_user`, `find_by_status`, `update_status`
 - `OrderItemDAO`: `find_by_order`, `find_by_product`, `total_amount_by_order`
+
+## Ứng dụng Desktop
+
+Ứng dụng quản lý bán hàng hoàn chỉnh trong `app.py`, dùng tầng nghiệp vụ
+`services/` và các DAO ở trên:
+
+- Đăng nhập/đăng ký, phân quyền admin và khách hàng, mật khẩu băm PBKDF2.
+- Tổng quan: số lượng sản phẩm/danh mục/người dùng/đơn, doanh thu đã thu,
+  sản phẩm sắp hết hàng, sản phẩm xem nhiều, đơn gần đây.
+- Quản lý sản phẩm, danh mục, người dùng: thêm/sửa/xóa/tìm kiếm.
+- Tạo đơn hàng từ giỏ hàng: kiểm tra và trừ tồn kho trong transaction,
+  hủy đơn hoàn lại tồn kho, chuyển trạng thái chờ xử lý → đã thanh toán.
+- Xuất hóa đơn/báo cáo `.txt` mở bằng Notepad, xuất sản phẩm/đơn hàng
+  `.csv` mở bằng Excel. Có nút tạo dữ liệu mẫu.
+
+Cách chạy trên Windows với XAMPP:
+
+```bat
+:: 1. Start MySQL trong XAMPP, import schema.sql (nếu chưa), rồi nâng cấp
+::    schema MỘT LẦN bằng migration.sql:
+C:\xampp\mysql\bin\mysql.exe -u root e_shop < migration.sql
+
+:: 2. Cài driver (nếu chưa) và mở ứng dụng:
+py -m pip install -r requirements.txt
+py app.py
+```
+
+Lần đầu mở, ứng dụng tự tạo tài khoản quản trị mặc định
+`admin@eshop.local` / `admin123` nếu hệ thống chưa có admin.
+Hãy đăng nhập và đổi mật khẩu ngay. Khách hàng có thể tự đăng ký
+tài khoản ngay ở màn hình đăng nhập. Muốn có sẵn dữ liệu để thử,
+bấm nút **Tạo dữ liệu mẫu** ở tab Tổng quan, hoặc chạy
+`py app.py --seed-demo`.
 
 ## Cài đặt và chạy
 
@@ -215,10 +254,14 @@ finally:
 
 ## Lưu ý về schema hiện tại
 
-Giữ nguyên schema được giao, nhưng khi làm thật nên cân nhắc:
+`schema.sql` giữ nguyên như được giao. Ứng dụng Desktop cần chạy thêm
+`migration.sql` một lần để xử lý các điểm sau:
 
 - `users.email` chưa có `UNIQUE` → có thể trùng email đăng nhập.
-  `find_by_email` hiện trả về user đầu tiên khớp.
-- `users.password VARCHAR(45)` quá ngắn để lưu hash bcrypt/argon2
-  (cần khoảng 60–255 ký tự). Đừng bao giờ lưu mật khẩu dạng rõ.
-- `orders.code` cũng nên có `UNIQUE` nếu mã đơn phải duy nhất.
+- `users.password VARCHAR(45)` quá ngắn để lưu mật khẩu đã băm.
+- `orders.code VARCHAR(1028)` quá dài để tạo UNIQUE index và chưa duy nhất.
+
+`migration.sql` mở rộng `password` lên `VARCHAR(255)`, thu hẹp
+`orders.code` xuống `VARCHAR(64)`, và thêm UNIQUE cho `users.email`
+cùng `orders.code`. Nếu email hoặc mã đơn đang trùng nhau, hãy xử lý
+trùng trước khi chạy migration.

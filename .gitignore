@@ -5,3 +5,9 @@ venv/
 .env
 ket_qua_demo.txt
 .idea/
+
+# File xuất ra từ ứng dụng
+hoa_don_*.txt
+bao_cao_*.txt
+san_pham.csv
+don_hang.csv
